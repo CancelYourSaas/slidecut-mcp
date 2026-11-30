@@ -1,0 +1,78 @@
+import subprocess
+
+import pytest
+
+from slidecut import photos, render, server
+
+
+def probe(path, entries):
+    return subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", entries, "-of", "csv=p=0", str(path)],
+                                   text=True).strip()
+
+
+@pytest.fixture(scope="module")
+def photo(tmp_path_factory):
+    f = tmp_path_factory.mktemp("p") / "photo.jpg"
+    subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=800x1200",
+                    "-frames:v", "1", str(f)], check=True)
+    return str(f)
+
+
+def slides(photo):
+    S = server.Slide
+    return [
+        S(layout="text", text="how to be a better friend\nto *your introvert friend*", photo=photo, badge="part 1"),
+        S(layout="text", text="1. make plans with an end time", sub="'dinner till 8?' is a gift", photo=photo,
+          style="box", position=0.2),
+        S(layout="grid", text="what to eat before a long run", items=[
+            server.Item(text="oats", note="2-3 h before", photo=photo), "banana", "toast + honey", "rice"]),
+        S(layout="list", text="breakfast", items=["+protein", "+fibre", "eggs on rye", server.Item(text="berries", note="any")]),
+        S(layout="chat", text="the text that started it", sub="Today 9:41",
+          items=["them: you seem way less stressed lately", "me: i stopped checking email after 7"], photo=photo),
+        S(layout="labels", text="a breakfast that lasts till lunch", photo=photo,
+          items=[server.Item(text="eggs", at=(30, 40)), "avocado", "berries", server.Item(text="rye toast", note="fibre")]),
+        S(layout="rating", text="Meditations", credit="Marcus Aurelius", badge="9/10", sub="short chapters, big ideas"),
+        S(layout="rating", text="Walden", credit="Thoreau", badge="7/10", photo=photo),
+        S(layout="quote", text="You have power over your mind, not outside events.", credit="Marcus Aurelius", photo=photo),
+        S(layout="notes", text="notes to self", sub="12 March", items=["- drink water first", "- walk before screens"],
+          style="hand"),
+        S(layout="plug", text="Mossy", sub="a calm habit tracker", badge="free on iOS", items=["streaks", "widgets"]),
+        S(layout="text", text="word " * 400),  # far too long: must warn, not crash
+    ]
+
+
+def test_every_layout_renders_at_the_right_size(tmp_path, photo):
+    resolved, used = server._resolve(slides(photo))
+    assert used == {}
+    files, warns = render.render(resolved, tmp_path, "9:16", "FACC15")
+    assert [f.name for f in files] == [f"{i:02d}.jpg" for i in range(1, 13)]
+    for f in files:
+        assert probe(f, "stream=width,height") == "1080,1920"
+    assert any(w.startswith("slide 12:") for w in warns), warns
+    assert not any(w.startswith(("slide 1:", "slide 3:", "slide 5:")) for w in warns), warns
+    # re-render with fewer slides drops the old extra files
+    files, _ = render.render(resolved[:2], tmp_path, "4:5", "7C3AED")
+    assert sorted(p.name for p in tmp_path.glob("*.jpg")) == ["01.jpg", "02.jpg"]
+    assert probe(files[0], "stream=width,height") == "1080,1350"
+
+
+def test_video_length_and_sheet(tmp_path, photo):
+    resolved, _ = server._resolve(slides(photo)[:3])
+    files, _ = render.render(resolved, tmp_path, "9:16", "FACC15")
+    total = render.video(files, tmp_path / "s.mp4", 1080, 1920, 2.0)
+    assert abs(float(probe(tmp_path / "s.mp4", "format=duration")) - total) < 0.15 and total == 6.0
+    assert render.sheet([f.as_uri() for f in files], ["1", "2", "3"], tmp_path)[:2] == b"\xff\xd8"
+
+
+def test_refs_and_text():
+    assert photos.unsplash_id("unsplash:Ab_cd-12345") == "Ab_cd-12345"
+    assert photos.unsplash_id("https://unsplash.com/photos/a-bowl-of-oats-Ab_cd-12345") == "Ab_cd-12345"
+    assert photos.unsplash_id("https://example.com/a.jpg") is None
+    assert render._t("<b> *hi*\nyo") == "&lt;b&gt; <em>hi</em><br>yo"
+    assert render._t("5 * 3 * 2") == "5 * 3 * 2"
+    assert server._slug("日本語 2!") == "日本語-2" and server._slug("???") == "slideshow"
+    assert photos.is_image(b"\xff\xd8\xff\xe0") and not photos.is_image(b"<!doctype html>")
+    with pytest.raises(ValueError):
+        render.hexcolor("red")
+    with pytest.raises(FileNotFoundError):
+        photos.fetch("/nope/missing.jpg")
