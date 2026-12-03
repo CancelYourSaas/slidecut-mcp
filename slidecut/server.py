@@ -6,6 +6,7 @@ import inspect
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,7 +14,7 @@ from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 
-from . import photos, render
+from . import licence, photos, render
 
 INSTRUCTIONS = """Slidecut makes TikTok / Instagram photo slideshows (carousels): one JPEG per slide, optionally an MP4.
 
@@ -123,6 +124,7 @@ async def find_photos(query: str, count: int = 12,
     """Search Unsplash. Returns refs ('unsplash:<id>') to use as a slide or item photo, plus a numbered contact
     sheet to look at before choosing. Specific queries work best ('salmon rice bowl overhead', not 'healthy food').
     Results are cached; Unsplash demo keys allow 50 requests an hour."""
+    licence.require("find_photos")
     res = await asyncio.to_thread(photos.search, query, count, orientation)
     if not res:
         return [f"No Unsplash photos for {query!r}; try a simpler or different query."]
@@ -145,6 +147,7 @@ async def render_slideshow(title: str, slides: list[Slide], aspect: Literal["9:1
     replaces them. accent: #RRGGBB for *highlighted* words, badges and pins. caption: the post text, saved to
     caption.txt with photo credits. video: also write slideshow.mp4 (cross-fades, optional music file).
     Returns paths, warnings (text that had to shrink, images that failed) and a contact sheet to review."""
+    licence.require("render_slideshow")
     if not 1 <= len(slides) <= 35:
         raise ValueError("A slideshow has 1-35 slides (TikTok's photo limit is 35)")
     accent = render.hexcolor(accent)
@@ -192,6 +195,19 @@ def layouts() -> str:
 
 
 def main():
+    a = sys.argv[1:]
+    if a[:1] == ["login"]:
+        if len(a) != 2:
+            sys.exit("usage: slidecut-mcp login <key>")
+        try:
+            licence.login(a[1])
+        except ValueError as e:
+            sys.exit(f"Licence key rejected: {e}")
+        print(licence.status())
+        return
+    if a[:1] == ["licence"]:
+        print(licence.status())
+        return
     mcp.run()
 
 

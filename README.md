@@ -49,6 +49,15 @@ copy rules.
 
 Needs ffmpeg on PATH for `video: true`.
 
+## All-Access
+
+Slidecut is part of All-Access. `find_photos` and `render_slideshow` need a key (`CYS1...`); `layouts` stays free.
+
+Add a key with `slidecut-mcp login <key>` (for a uv checkout: `uv run slidecut-mcp login <key>`), which stores it in
+`~/.config/cancelyoursaas/licence` (mode 0600). Or set the `CANCELYOURSAAS_KEY` env var, which wins over the file.
+Keys are verified offline. `slidecut-mcp licence` shows the current status. Without a key, a gated tool refuses with a message
+saying how to get one: https://cancelyoursaas.com/#pricing
+
 ## Notes
 
 - Unsplash: every used photo is credited in the results and in `caption.txt`. The download endpoint is pinged the
