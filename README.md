@@ -64,7 +64,7 @@ Needs ffmpeg on PATH for `video: true`.
 
 ## License
 
-MIT. Free to use, no key or account.
+[MIT](LICENSE). Free to use, no key or account. The bundled fonts in `slidecut/fonts/` are under the SIL Open Font License 1.1 (see the OFL files next to them).
 
 ## Notes
 
