@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.CancelYourSaas/slidecut-mcp",
+  "title": "Slidecut",
+  "description": "Make TikTok and Instagram photo slideshows from one prompt, rendered locally as JPEG slides.",
+  "repository": {
+    "url": "https://github.com/CancelYourSaas/slidecut-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://cancelyoursaas.com/mcp/slidecut-mcp",
+  "version": "0.1.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@cancelyoursaas/slidecut-mcp",
+      "version": "0.1.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "UNSPLASH_ACCESS_KEY",
+          "description": "Unsplash API access key, needed for photo search",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
