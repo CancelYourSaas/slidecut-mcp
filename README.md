@@ -1,5 +1,7 @@
 # slidecut-mcp
 
+[![slidecut-mcp MCP server](https://glama.ai/mcp/servers/CancelYourSaas/slidecut-mcp/badges/score.svg)](https://glama.ai/mcp/servers/CancelYourSaas/slidecut-mcp)
+
 An MCP server that makes TikTok and Instagram photo slideshows (carousels). Your AI agent writes the slides and
 picks the photos. Slidecut renders 1080 px JPEGs that look like the slideshows people post by hand, and can also
 make an MP4.
@@ -61,6 +63,10 @@ copy rules.
 | `SLIDECUT_HOME` | `~/.slidecut` | Photo and metadata cache |
 
 Needs ffmpeg on PATH for `video: true`.
+
+## Try it on Glama
+
+[slidecut-mcp on Glama](https://glama.ai/mcp/servers/CancelYourSaas/slidecut-mcp) lists every tool this server exposes with its quality score, and you can test it online in the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 
 ## License
 
