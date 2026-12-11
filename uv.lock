@@ -864,7 +864,6 @@ name = "slidecut-mcp"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "cryptography" },
     { name = "mcp" },
     { name = "playwright" },
 ]
@@ -876,7 +875,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "playwright", specifier = ">=1.49" },
 ]

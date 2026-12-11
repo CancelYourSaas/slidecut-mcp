@@ -8,6 +8,7 @@ import html
 import math
 import re
 import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -294,6 +295,15 @@ FIT_JS = """() => {
 }"""
 
 
+def _install_chromium():
+    """First-run download of Playwright's Chromium. Progress goes to stderr: stdout is the MCP channel."""
+    print("slidecut: downloading Chromium for rendering (first run only, can take a minute)...", file=sys.stderr, flush=True)
+    r = subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], stdin=subprocess.DEVNULL,
+                       stdout=sys.stderr, stderr=sys.stderr)
+    if r.returncode:
+        raise RuntimeError(f"`playwright install chromium` failed (exit {r.returncode}); run it manually, then retry")
+
+
 @contextmanager
 def browser():
     from playwright.sync_api import sync_playwright
@@ -301,8 +311,10 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:
-            raise RuntimeError("Chromium for Playwright is missing: run `uv run playwright install chromium` in the "
-                               f"slidecut-mcp folder ({(str(e).splitlines() or [repr(e)])[0]})") from e
+            if "Executable doesn't exist" not in str(e):
+                raise
+            _install_chromium()
+            b = p.chromium.launch()
         try:
             yield b
         finally:

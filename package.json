@@ -1,0 +1,35 @@
+{
+  "name": "@cancelyoursaas/slidecut-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that makes TikTok / Instagram photo slideshows. Your AI writes the slides, slidecut renders them. Runs the bundled Python server through uv.",
+  "license": "MIT",
+  "bin": {
+    "slidecut-mcp": "bin/slidecut-mcp.js"
+  },
+  "files": [
+    "bin",
+    "slidecut",
+    "skills",
+    "pyproject.toml",
+    "README.md",
+    "LICENSE",
+    "!**/__pycache__",
+    "!**/*.pyc"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://cancelyoursaas.com/mcp/slidecut-mcp",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "tiktok",
+    "instagram",
+    "slideshow",
+    "carousel",
+    "claude"
+  ]
+}
