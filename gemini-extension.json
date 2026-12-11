@@ -1,0 +1,25 @@
+{
+  "name": "slidecut-mcp",
+  "version": "0.1.2",
+  "description": "Make TikTok and Instagram photo slideshows: the agent writes the slides, finds photos on Unsplash (free API key, optional), and slidecut renders one JPEG per slide (optionally an MP4).",
+  "mcpServers": {
+    "slidecut-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@cancelyoursaas/slidecut-mcp"
+      ],
+      "env": {
+        "UNSPLASH_ACCESS_KEY": "${UNSPLASH_ACCESS_KEY:-}"
+      }
+    }
+  },
+  "settings": [
+    {
+      "name": "Unsplash Access Key",
+      "description": "Optional. Free Unsplash API key used by find_photos; leave empty to use local files and image URLs only. Create one at https://unsplash.com/oauth/applications",
+      "envVar": "UNSPLASH_ACCESS_KEY",
+      "sensitive": true
+    }
+  ]
+}
