@@ -101,6 +101,22 @@ def test_non_http_scheme_is_rejected():
         photos.assert_public_http_url("file:///etc/passwd")
 
 
+@pytest.mark.parametrize("url", ["http://127.0.0.1\\@public.com/a.jpg", "http://127.0.0.1%2f@public.com/a.jpg",
+                                 "https://user:pw@images.unsplash.com/a.jpg", "https://images.unsplash.com/a\\b.jpg",
+                                 "https://images.unsplash.com/a b.jpg", "https://images.unsplash.com/a\x00.jpg"])
+def test_ambiguous_urls_are_rejected(url, monkeypatch):
+    monkeypatch.setattr(photos.socket, "getaddrinfo", lambda host, *a, **k: [(2, 1, 6, "", ("93.184.216.34", 0))])
+    with pytest.raises(ValueError):
+        photos.assert_public_http_url(url)
+
+
+def test_normal_public_url_passes(monkeypatch):
+    monkeypatch.setattr(photos.socket, "getaddrinfo", lambda host, *a, **k: [(2, 1, 6, "", ("93.184.216.34", 0))])
+    u = "https://images.unsplash.com:443/photo-1?ixid=abc&w=1080#frag"
+    assert photos.assert_public_http_url(f"  {u}\n".strip()) == u
+    assert photos.assert_public_http_url("http://[2606:4700::1111]:8080/a.jpg") == "http://[2606:4700::1111]:8080/a.jpg"
+
+
 def test_redirect_to_private_address_is_rejected(monkeypatch):
     monkeypatch.setattr(photos.socket, "getaddrinfo", lambda host, *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))])
     req = photos.urllib.request.Request("http://example.com/a.jpg")

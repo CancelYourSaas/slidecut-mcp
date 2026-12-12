@@ -119,9 +119,19 @@ def _blocked_ip(ip: str) -> bool:
 
 def assert_public_http_url(url: str) -> str:
     """Raise ValueError unless url is http(s) and its host resolves only to public addresses (SSRF guard)."""
-    u = urllib.parse.urlparse(url.strip())
+    url = url.strip()
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url) or "\\" in url:
+        raise ValueError("Image URL contains whitespace, control characters or a backslash")
+    u = urllib.parse.urlparse(url)
     if u.scheme not in ("http", "https"):
         raise ValueError("Image URL must use http or https")
+    if "@" in u.netloc:
+        raise ValueError("Image URL must not contain userinfo (user@host)")
+    # Parser differential guard: in proxy mode only this check protects us, so urllib and urlparse must agree on the host.
+    h = urllib.request.Request(url).host
+    h = h[:h.find("]") + 1] if h.startswith("[") else h.partition(":")[0]
+    if (u.hostname or "").lower() != h.strip("[]").lower():
+        raise ValueError("Image URL host is ambiguous")
     if not u.hostname or u.hostname.lower() == "localhost":
         raise ValueError("Image URL host is not allowed")
     try:
@@ -130,7 +140,7 @@ def assert_public_http_url(url: str) -> str:
         raise ValueError(f"Could not resolve host: {u.hostname}") from e
     if any(_blocked_ip(i[4][0]) for i in infos):
         raise ValueError("Image URL host resolves to a non-public address")
-    return url.strip()
+    return url
 
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):

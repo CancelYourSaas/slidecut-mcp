@@ -1,6 +1,6 @@
 {
   "name": "slidecut-mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Make TikTok and Instagram photo slideshows: the agent writes the slides, finds photos on Unsplash (free API key, optional), and slidecut renders one JPEG per slide (optionally an MP4).",
   "mcpServers": {
     "slidecut-mcp": {
