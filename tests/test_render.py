@@ -76,3 +76,40 @@ def test_refs_and_text():
         render.hexcolor("red")
     with pytest.raises(FileNotFoundError):
         photos.fetch("/nope/missing.jpg")
+
+
+def test_local_icons_are_sniffed(tmp_path):
+    svg = tmp_path / "i.svg"
+    svg.write_text('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')
+    assert photos.fetch(str(svg))[0] == svg.resolve()
+    txt = tmp_path / "a.txt"
+    txt.write_text("just some text")
+    with pytest.raises(ValueError):
+        photos.fetch(str(txt))
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1/a.jpg", "http://10.0.0.5/a.jpg", "http://169.254.169.254/latest/meta-data",
+                                 "http://100.64.0.1/a.jpg", "http://[::1]/a.jpg", "http://localhost/a.jpg"])
+def test_fetch_rejects_non_public_urls(url, monkeypatch, tmp_path):
+    monkeypatch.setattr(photos, "HOME", tmp_path)
+    with pytest.raises(ValueError):
+        photos.fetch(url)
+
+
+def test_non_http_scheme_is_rejected():
+    with pytest.raises(ValueError):
+        photos.assert_public_http_url("file:///etc/passwd")
+
+
+def test_redirect_to_private_address_is_rejected(monkeypatch):
+    monkeypatch.setattr(photos.socket, "getaddrinfo", lambda host, *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))])
+    req = photos.urllib.request.Request("http://example.com/a.jpg")
+    with pytest.raises(ValueError):
+        photos._SafeRedirect().redirect_request(req, None, 302, "Found", {}, "http://evil.test/a.jpg")
+
+
+def test_local_non_image_file_is_rejected(tmp_path):
+    f = tmp_path / "secret.txt"
+    f.write_text("not an image")
+    with pytest.raises(ValueError):
+        photos.fetch(str(f))

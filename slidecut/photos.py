@@ -6,9 +6,11 @@ download endpoint is pinged when the photo is first used.
 """
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
+import socket
 import threading
 import urllib.error
 import urllib.parse
@@ -99,9 +101,47 @@ def is_image(head: bytes) -> bool:
         or (head[:4] == b"RIFF" and head[8:12] == b"WEBP")
 
 
+def _local_icon(head: bytes) -> bool:
+    """Formats local icons may use besides is_image(): SVG, ICO, AVIF, BMP."""
+    return (head.lstrip(b"\xef\xbb\xbf \t\r\n").startswith((b"<svg", b"<?xml")) or head[:4] == b"\x00\x00\x01\x00"
+            or head[4:12] == b"ftypavif" or head[:2] == b"BM")
+
+
+_CGNAT = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _blocked_ip(ip: str) -> bool:
+    a = ipaddress.ip_address(ip.split("%")[0])
+    return (a.is_loopback or a.is_private or a.is_link_local or a.is_unspecified or a.is_multicast or a.is_reserved
+            or a in _CGNAT)
+
+
+def assert_public_http_url(url: str) -> str:
+    """Raise ValueError unless url is http(s) and its host resolves only to public addresses (SSRF guard)."""
+    u = urllib.parse.urlparse(url.strip())
+    if u.scheme not in ("http", "https"):
+        raise ValueError("Image URL must use http or https")
+    if not u.hostname or u.hostname.lower() == "localhost":
+        raise ValueError("Image URL host is not allowed")
+    try:
+        infos = socket.getaddrinfo(u.hostname, None)
+    except (socket.gaierror, UnicodeError) as e:
+        raise ValueError(f"Could not resolve host: {u.hostname}") from e
+    if any(_blocked_ip(i[4][0]) for i in infos):
+        raise ValueError("Image URL host resolves to a non-public address")
+    return url.strip()
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        assert_public_http_url(newurl)  # every hop, not just the first URL
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _download(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+    url = assert_public_http_url(url)
+    with urllib.request.build_opener(_SafeRedirect).open(urllib.request.Request(url, headers=UA), timeout=60) as r:
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError(f"Image over {MAX_BYTES >> 20} MB: {url}")
@@ -138,4 +178,8 @@ def fetch(ref: str) -> tuple[Path, dict | None]:
     p = local_path(ref)
     if not p.is_file():
         raise FileNotFoundError(f"Photo not found: {ref} (use 'unsplash:<id>' from find_photos, an image URL or a file path)")
+    with p.open("rb") as fh:
+        head = fh.read(256)
+    if not (is_image(head) or _local_icon(head)):
+        raise ValueError(f"Not an image (JPEG/PNG/WebP/GIF/SVG/ICO/AVIF/BMP): {ref}")
     return p, None
