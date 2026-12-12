@@ -1,6 +1,6 @@
 {
   "name": "@cancelyoursaas/slidecut-mcp",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "mcpName": "io.github.CancelYourSaas/slidecut-mcp",
   "description": "MCP server that makes TikTok / Instagram photo slideshows. Your AI writes the slides, slidecut renders them. Runs the bundled Python server through uv.",
   "license": "MIT",

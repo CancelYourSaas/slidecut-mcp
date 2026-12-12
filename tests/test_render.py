@@ -108,6 +108,43 @@ def test_redirect_to_private_address_is_rejected(monkeypatch):
         photos._SafeRedirect().redirect_request(req, None, 302, "Found", {}, "http://evil.test/a.jpg")
 
 
+def test_connection_to_non_public_peer_is_refused(monkeypatch, tmp_path):
+    """DNS rebinding: the up-front check passes, but the connection really lands on 127.0.0.1."""
+    import http.server
+    import threading
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr(photos, "assert_public_http_url", lambda u: u)
+        real = photos.socket.create_connection
+        monkeypatch.setattr(photos.socket, "create_connection",
+                            lambda addr, *a, **k: real(("127.0.0.1", addr[1]), *a, **k))
+        with pytest.raises(ValueError, match="non-public"):
+            photos._download(f"http://rebind.example:{srv.server_port}/a.jpg", tmp_path / "a.jpg")
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_proxied_request_skips_the_peer_check():
+    """Behind a proxy the peer is the proxy (often private); the up-front URL check still applies."""
+    seen = []
+    handler = photos._HTTPHandler()
+    handler.do_open = lambda cls, req, **k: seen.append(cls)
+    plain = photos.urllib.request.Request("http://example.com/a.jpg")
+    handler.http_open(plain)
+    proxied = photos.urllib.request.Request("http://example.com/a.jpg")
+    proxied.set_proxy("127.0.0.1:3128", "http")
+    handler.http_open(proxied)
+    assert seen == [photos._HTTPConnection, photos.http.client.HTTPConnection]
+    tunnel = photos.urllib.request.Request("https://example.com/a.jpg")
+    tunnel.set_proxy("127.0.0.1:3128", "http")
+    shandler = photos._HTTPSHandler()
+    shandler.do_open = lambda cls, req, **k: seen.append(cls)
+    shandler.https_open(tunnel)
+    assert seen[-1] is photos.http.client.HTTPSConnection
+
+
 def test_local_non_image_file_is_rejected(tmp_path):
     f = tmp_path / "secret.txt"
     f.write_text("not an image")

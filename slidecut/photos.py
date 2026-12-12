@@ -6,6 +6,7 @@ download endpoint is pinged when the photo is first used.
 """
 
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -138,10 +139,44 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class _PublicPeer:
+    """Connection mixin: refuse a connection whose real peer is non-public (closes the DNS-rebinding gap between
+    assert_public_http_url's lookup and the lookup the socket does). Host/SNI stay untouched."""
+
+    def connect(self):
+        super().connect()
+        peer = self.sock.getpeername()[0]
+        if _blocked_ip(peer):
+            self.close()
+            raise ValueError(f"Image URL connected to a non-public address: {peer}")
+
+
+class _HTTPConnection(_PublicPeer, http.client.HTTPConnection):
+    pass
+
+
+class _HTTPSConnection(_PublicPeer, http.client.HTTPSConnection):
+    pass
+
+
+def _via_proxy(req) -> bool:
+    return req.has_proxy() or bool(req._tunnel_host)  # the peer is then the proxy (often private), not the image host
+
+
+class _HTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(http.client.HTTPConnection if _via_proxy(req) else _HTTPConnection, req)
+
+
+class _HTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(http.client.HTTPSConnection if _via_proxy(req) else _HTTPSConnection, req, context=self._context)
+
+
 def _download(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = assert_public_http_url(url)
-    with urllib.request.build_opener(_SafeRedirect).open(urllib.request.Request(url, headers=UA), timeout=60) as r:
+    with urllib.request.build_opener(_SafeRedirect, _HTTPHandler, _HTTPSHandler).open(urllib.request.Request(url, headers=UA), timeout=60) as r:
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError(f"Image over {MAX_BYTES >> 20} MB: {url}")
