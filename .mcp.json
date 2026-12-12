@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "slidecut": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@cancelyoursaas/slidecut-mcp@0.1.2"
+      ],
+      "env": {
+        "UNSPLASH_ACCESS_KEY": "${user_config.unsplash_access_key}"
+      }
+    }
+  }
+}

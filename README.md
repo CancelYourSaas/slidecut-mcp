@@ -64,6 +64,14 @@ copy rules.
 
 Needs ffmpeg on PATH for `video: true`.
 
+## Install as a Claude plugin
+
+This repo is also a Claude plugin bundle: `.claude-plugin/plugin.json`, `.mcp.json` and the `skills/slidecut` skill sit at the repo root. Installing the plugin adds the `slidecut` skill and registers the same server as above, started with `npx -y @cancelyoursaas/slidecut-mcp@<version>`. The version is pinned in `.mcp.json` to the release the plugin was published with. It needs uv and Node 18+ (see Install).
+
+The plugin asks for one optional setting, your Unsplash access key. It is stored as a sensitive plugin option and passed to the server as `UNSPLASH_ACCESS_KEY`. Leave it empty to work from local image files and image URLs only. The plugin files are not part of the npm package.
+
+What it runs and contacts. The plugin runs the npm package above; on first start uv installs the Python dependencies from PyPI, and the first render downloads Chromium through Playwright if it is missing. Network use beyond that is triggered by a tool call: `find_photos` and `unsplash:` photo refs send your search query and Unsplash key to api.unsplash.com and fetch the photo files, and rendering a photo pings Unsplash's download-tracking endpoint as its API guidelines require; image URLs you or the agent put in a slide are downloaded from those URLs. Local files named in a slide are read. Photo metadata is cached in `~/.slidecut` and slideshows are written to `~/slidecut`. Nothing is published and the server has no telemetry.
+
 ## Try it on Glama
 
 [slidecut-mcp on Glama](https://glama.ai/mcp/servers/CancelYourSaas/slidecut-mcp) lists every tool this server exposes with its quality score, and you can test it online in the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
