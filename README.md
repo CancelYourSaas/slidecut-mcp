@@ -1,5 +1,7 @@
 # slidecut-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-cancelyoursaas-slidecut-mcp-f26104bd/badge.svg)](https://www.tensorblock.co/mcp/servers/github-cancelyoursaas-slidecut-mcp-f26104bd)
+
 [![slidecut-mcp MCP server](https://glama.ai/mcp/servers/CancelYourSaas/slidecut-mcp/badges/score.svg)](https://glama.ai/mcp/servers/CancelYourSaas/slidecut-mcp)
 
 An MCP server that makes TikTok and Instagram photo slideshows (carousels). Your AI agent writes the slides and
